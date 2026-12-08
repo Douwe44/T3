@@ -111,13 +111,16 @@ function growRange() {
 
 function move(targetCell: cell) {
     console.log("try move2");
-    if(selectedCell.value === null || selectedCell.value.occupiedBy === null) {return}
+    if(selectedCell.value === null || selectedCell.value.occupiedBy === null) return;
     const Sx = selectedCell.value.x;
     const Sy = selectedCell.value.y;
     const Tx = targetCell.x;
     const Ty = targetCell.y;
     console.log("try move3");
-    if(((Math.abs(Sx - Tx) + Math.abs(Sy - Ty)) === 1) && selectedCell.value.occupiedBy.points > 0) {
+    if(
+        ((Math.abs(Sx - Tx) + Math.abs(Sy - Ty)) === 1) &&
+        selectedCell.value.occupiedBy.points > 0
+    ) {
         console.log("try move4");
         targetCell.occupiedBy = selectedCell.value.occupiedBy
         selectedCell.value.occupiedBy = null;
@@ -139,7 +142,7 @@ function move(targetCell: cell) {
 
 function shoot(targetCell: cell) {
     if(selectedCell.value === null || selectedCell.value.occupiedBy === null || targetCell.occupiedBy === null) {return}
-    if (selectedCell.value.occupiedBy.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
+    if(selectedCell.value.occupiedBy.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
         targetCell.occupiedBy.hp -= 1;
         selectedCell.value.occupiedBy.points -= 1;
         if(targetCell.occupiedBy.hp === 0) {
@@ -151,7 +154,7 @@ function shoot(targetCell: cell) {
 
 function donate(targetCell: cell) {
     if(selectedCell.value === null || selectedCell.value.occupiedBy === null || targetCell.occupiedBy === null) {return}
-    if (selectedCell.value.occupiedBy.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
+    if(selectedCell.value.occupiedBy.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
         targetCell.occupiedBy.points += 1;
         selectedCell.value.occupiedBy.points -= 1;
     }
@@ -186,9 +189,9 @@ function donate(targetCell: cell) {
 </style>
 
 
+//add save data
+// add range?
 // and add error logs
-//todo: show hp and points and range
-//if 0 hp, delete player 
-// sla data op (hoe dan playerlist)
+//clean code up
+//todo: show hp and points better? 
 //add aditional notes (make the points a secret)
-//add github
