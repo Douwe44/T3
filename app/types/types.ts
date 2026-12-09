@@ -11,6 +11,7 @@ export type cell = {
     x: number,
     y: number,
     occupiedBy: string | null,
+    color: string
 }
 
 export type playerColor = {

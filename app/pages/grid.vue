@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 
 const SIZE = 14;
+const baseColor = '#cfc9c4';
+const rangeColor = '#ffb7b7';
 const cells = ref<cell[]>([])
 const playerList = ref<player[]>([])
 const joinMenuVisible = ref(false);
@@ -15,6 +17,7 @@ for(let i = 0; i < (SIZE*SIZE); i++) {
         x: i % SIZE,
         y: Math.floor(i / SIZE),
         occupiedBy: null,
+        color: baseColor
     })
 
 }
@@ -32,6 +35,7 @@ function getPlayer(cell: cell): player | null {
 }
 
 function exitPlayerMenu() {
+    stopShowRange();
     playerMenuVisible.value = false;
     playerAction.value = "idle";
     selectedCell.value = null;
@@ -46,6 +50,7 @@ function addPlayer(player: player) {
     let cell = cells.value[randomNum];
     if(cell != null && cell.occupiedBy === null) {
         cell.occupiedBy = player.name;
+        cell.color = player.color;
         console.log("addedplayer to cel");
     }  else {
         console.log("failed to add player to cell");
@@ -72,7 +77,8 @@ function isTargetInRange(targetCell: cell, sourceCell: cell): boolean {
     const Sy = sourceCell.y;
     const Tx = targetCell.x;
     const Ty = targetCell.y;
-    return (Math.abs(Sx - Tx) + Math.abs(Sy - Ty)) <= range;
+    const distance = (Math.abs(Sx - Tx) + Math.abs(Sy - Ty))
+    return (distance <= range) && (distance !== 0);
 
 }
 
@@ -131,9 +137,29 @@ function clickOnCell(cell: cell) {
         playerMenuVisible.value = true;
         playerAction.value = "inMenu";
         selectedCell.value = cell;
+        showRange(cell);
+
         
     }
     
+}
+
+function showRange(player: cell) {
+    for(let i = 0; i < cells.value.length; i++) {
+        const target = cells.value[i];
+        if(target != null && isTargetInRange(target, player) && target.occupiedBy === null) {
+            target.color = rangeColor;
+        }
+    }
+}
+
+function stopShowRange() {
+    for(let i = 0; i < cells.value.length; i++) {
+        const cell = cells.value[i];
+        if(cell != null && cell.color === rangeColor) {
+            cell.color = baseColor;
+        }
+    }
 }
 
 function setPlayerAction(action: string) {
@@ -146,9 +172,10 @@ function setPlayerAction(action: string) {
 function growRange() {
     if (selectedCell.value == null) return
     const player = getPlayer(selectedCell.value)
-    if (player) {
+    if (player && player.points > 1) {
         player.points -= 2;
         player.range += 1;
+        showRange(selectedCell.value);
     }
     playerAction.value = "inMenu";
 }
@@ -166,10 +193,16 @@ function move(targetCell: cell) {
         ((Math.abs(Sx - Tx) + Math.abs(Sy - Ty)) === 1) &&
         player.points > 0
     ) {
-        targetCell.occupiedBy = selectedCell.value.occupiedBy
+        targetCell.occupiedBy = selectedCell.value.occupiedBy;
         selectedCell.value.occupiedBy = null;
+
+        targetCell.color = selectedCell.value.color;
+        selectedCell.value.color = baseColor;
+
         selectedCell.value = targetCell;
         player.points -= 1; 
+        stopShowRange();
+        showRange(selectedCell.value);
         console.log(player.name, "moved to x: ", Tx, " y: ", Ty);
     }
     
@@ -188,7 +221,8 @@ function shoot(targetCell: cell) {
         target.hp -= 1;
         player.points -= 1;
         if(target.hp === 0) {
-            targetCell.occupiedBy = null
+            targetCell.occupiedBy = null;
+            showRange(selectedCell.value);
             //i guess that ie nog in de playerlist zit maar dat boeit niet
         }
     }
@@ -213,7 +247,7 @@ function donate(targetCell: cell) {
     <GridJoinMenu :joinMenuVisible @addPlayer="addPlayer"/>
     <GridTopBar @openMenu="openMenu" @addPoint="addPoint" @load="load" @save="save"/>
     <div class="grid">
-        <div @click="clickOnCell(cell)" class="cell" v-for="cell in cells" :key="cell.id" :style="{'background-color': getPlayer(cell)?.color ?? '#cfc9c4'}">
+        <div @click="clickOnCell(cell)" class="cell" v-for="cell in cells" :key="cell.id" :style="{'background-color': cell.color ?? baseColor}">
             {{ getPlayer(cell)?.name }} {{ getPlayer(cell)?.hp }} {{ getPlayer(cell)?.points }}
         </div>
     </div>
