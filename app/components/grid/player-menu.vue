@@ -5,7 +5,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  exitPlayerMenu: [void]
+  exitPlayerMenu: []
   playerAction: [string]
 }>();
 

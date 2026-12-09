@@ -10,7 +10,7 @@ export type cell = {
     id: number,
     x: number,
     y: number,
-    occupiedBy: player | null,
+    occupiedBy: string | null,
 }
 
 export type playerColor = {

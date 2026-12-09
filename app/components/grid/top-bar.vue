@@ -1,7 +1,9 @@
 <script setup lang="ts">
 const emit = defineEmits<{
-  'openMenu': void
-  'addPoint': void
+  'openMenu': []
+  'addPoint': []
+  'save': []
+  'load': []
 }>()
 </script>
 
@@ -10,6 +12,8 @@ const emit = defineEmits<{
     <div class="topBar">
         <button class="addPlayerButton" @click="emit('openMenu')">Add Player</button>
         <button @click="emit('addPoint')">give points</button>
+        <button @click="emit('save')">Save</button>
+        <button @click="emit('load')">Load</button>
     </div>
 </template>
 

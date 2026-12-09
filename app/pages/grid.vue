@@ -19,6 +19,18 @@ for(let i = 0; i < (SIZE*SIZE); i++) {
 
 }
 
+
+function getPlayer(cell: cell): player | null {
+    const name = cell.occupiedBy;
+    if(name === null) return null
+    for(const player of playerList.value) {
+        if(player.name === name) {
+            return player;
+        }
+    }
+    return null;
+}
+
 function exitPlayerMenu() {
     playerMenuVisible.value = false;
     playerAction.value = "idle";
@@ -33,7 +45,7 @@ function addPlayer(player: player) {
     }
     let cell = cells.value[randomNum];
     if(cell != null && cell.occupiedBy === null) {
-        cell.occupiedBy = player;
+        cell.occupiedBy = player.name;
         console.log("addedplayer to cel");
     }  else {
         console.log("failed to add player to cell");
@@ -54,10 +66,8 @@ function addPoint() {
 }
 
 function isTargetInRange(targetCell: cell, sourceCell: cell): boolean {
-    if(sourceCell.occupiedBy == null || targetCell.occupiedBy == null) {
-        return false
-    }
-    const range = sourceCell.occupiedBy?.range;
+    const range = getPlayer(sourceCell)?.range;
+    if(range == null) return false
     const Sx = sourceCell.x;
     const Sy = sourceCell.y;
     const Tx = targetCell.x;
@@ -74,20 +84,52 @@ function openMenu() {
     }   
 }
 
+function load() {
+    if(joinMenuVisible.value || playerMenuVisible.value) return 
+    const stringyfiedCells = localStorage.getItem("cellList");
+    if (stringyfiedCells != null) {
+      try {
+        cells.value = JSON.parse(stringyfiedCells);
+      } catch(e) {
+        console.error('Could not load cellList:', e)
+      }
+    }
+    const stringyfiedPlayers = localStorage.getItem("playerList");
+    if (stringyfiedPlayers != null) {
+      try {
+        playerList.value = JSON.parse(stringyfiedPlayers);
+      } catch(e) {
+        console.error('Could not load playerList:', e)
+      }
+    }
+}
+
+function save() {
+    if(joinMenuVisible.value || playerMenuVisible.value) return 
+    const parsedCells = JSON.stringify(cells.value)
+    const parsedPlayers = JSON.stringify(playerList.value)
+    localStorage.setItem("cellList", parsedCells);
+    localStorage.setItem("playerList", parsedPlayers);
+    console.log("saved");
+    
+}
+
+
 function clickOnCell(cell: cell) {
     console.log("clicked on cell: ", cell.id, " with cords: ", cell.x, ", ", cell.y );
-    if(((cell.occupiedBy === null) && (playerAction.value != 'move')) || joinMenuVisible.value) {
-        return
-    } else if (cell.occupiedBy === null) {
+    if(((cell.occupiedBy === null) && (playerAction.value !== 'move')) || joinMenuVisible.value) return
+
+    if (cell.occupiedBy === null && playerAction.value === 'move') {
         console.log("try move");
         move(cell);
         
-    } else if (playerAction.value === 'shoot') {
+    } else if (playerAction.value === 'shoot' ) {
         shoot(cell);
     }else if (playerAction.value === 'donate') {
         donate(cell);
-    } else {
+    } else if (playerAction.value === 'idle') {
         playerMenuVisible.value = true;
+        playerAction.value = "inMenu";
         selectedCell.value = cell;
         
     }
@@ -98,42 +140,39 @@ function setPlayerAction(action: string) {
     playerAction.value = action;
     if (action === "growRange") {
         growRange();
-        playerAction.value = "idle"
     }
 }
 
 function growRange() {
-    if (selectedCell.value != null && selectedCell.value.occupiedBy != null && selectedCell.value.occupiedBy.points > 1) {
-        selectedCell.value.occupiedBy.points -= 2;
-        selectedCell.value.occupiedBy.range += 1;
+    if (selectedCell.value == null) return
+    const player = getPlayer(selectedCell.value)
+    if (player) {
+        player.points -= 2;
+        player.range += 1;
     }
+    playerAction.value = "inMenu";
 }
 
 function move(targetCell: cell) {
-    console.log("try move2");
-    if(selectedCell.value === null || selectedCell.value.occupiedBy === null) return;
+    if(selectedCell.value == null) return;
+    const player = getPlayer(selectedCell.value)
+    if (player == null) return
     const Sx = selectedCell.value.x;
     const Sy = selectedCell.value.y;
     const Tx = targetCell.x;
     const Ty = targetCell.y;
-    console.log("try move3");
+    
     if(
         ((Math.abs(Sx - Tx) + Math.abs(Sy - Ty)) === 1) &&
-        selectedCell.value.occupiedBy.points > 0
+        player.points > 0
     ) {
-        console.log("try move4");
         targetCell.occupiedBy = selectedCell.value.occupiedBy
         selectedCell.value.occupiedBy = null;
         selectedCell.value = targetCell;
-        if(selectedCell.value.occupiedBy != null) {
-            selectedCell.value.occupiedBy.points -= 1;
-        } else {
-            console.log("tf went wrong?");
-            
-        }
-        
+        player.points -= 1; 
+        console.log(player.name, "moved to x: ", Tx, " y: ", Ty);
     }
-    console.log("try move5");
+    
 
 
     
@@ -141,11 +180,14 @@ function move(targetCell: cell) {
 }
 
 function shoot(targetCell: cell) {
-    if(selectedCell.value === null || selectedCell.value.occupiedBy === null || targetCell.occupiedBy === null) {return}
-    if(selectedCell.value.occupiedBy.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
-        targetCell.occupiedBy.hp -= 1;
-        selectedCell.value.occupiedBy.points -= 1;
-        if(targetCell.occupiedBy.hp === 0) {
+    if(selectedCell.value == null) return
+    const player = getPlayer(selectedCell.value);
+    const target = getPlayer(targetCell);
+    if(player == null || target == null) return
+    if(player.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
+        target.hp -= 1;
+        player.points -= 1;
+        if(target.hp === 0) {
             targetCell.occupiedBy = null
             //i guess that ie nog in de playerlist zit maar dat boeit niet
         }
@@ -153,10 +195,13 @@ function shoot(targetCell: cell) {
 }
 
 function donate(targetCell: cell) {
-    if(selectedCell.value === null || selectedCell.value.occupiedBy === null || targetCell.occupiedBy === null) {return}
-    if(selectedCell.value.occupiedBy.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
-        targetCell.occupiedBy.points += 1;
-        selectedCell.value.occupiedBy.points -= 1;
+    if(selectedCell.value == null) return
+    const player = getPlayer(selectedCell.value);
+    const target = getPlayer(targetCell);
+    if(player == null || target == null) return
+    if(player.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
+        target.points += 1;
+        player.points -= 1;
     }
 }
  
@@ -166,10 +211,10 @@ function donate(targetCell: cell) {
 <template>
     <GridPlayerMenu :playerMenuVisible :playerAction @exitPlayerMenu="exitPlayerMenu" @playerAction="setPlayerAction"/>
     <GridJoinMenu :joinMenuVisible @addPlayer="addPlayer"/>
-    <GridTopBar @openMenu="openMenu" @addPoint="addPoint"/>
+    <GridTopBar @openMenu="openMenu" @addPoint="addPoint" @load="load" @save="save"/>
     <div class="grid">
-        <div @click="clickOnCell(cell)" class="cell" v-for="cell in cells" :key="cell.id" :style="{'background-color': cell.occupiedBy?.color ?? '#cfc9c4'}">
-            {{ cell.occupiedBy?.name }} {{ cell.occupiedBy?.hp }} {{ cell.occupiedBy?.points }}
+        <div @click="clickOnCell(cell)" class="cell" v-for="cell in cells" :key="cell.id" :style="{'background-color': getPlayer(cell)?.color ?? '#cfc9c4'}">
+            {{ getPlayer(cell)?.name }} {{ getPlayer(cell)?.hp }} {{ getPlayer(cell)?.points }}
         </div>
     </div>
 </template>
@@ -190,6 +235,9 @@ function donate(targetCell: cell) {
 
 
 //add save data
+//if menu is open no download or save
+//fix select cell for move and stuff
+// change save shit to id instead of name
 // add range?
 // and add error logs
 //clean code up
