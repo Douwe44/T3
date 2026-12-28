@@ -66,7 +66,8 @@ function addPoint() {
         player.points += 1
         }
     }
-
+    console.log("point was added");
+    
     
 }
 
@@ -96,6 +97,8 @@ function load() {
     if (stringyfiedCells != null) {
       try {
         cells.value = JSON.parse(stringyfiedCells);
+        console.log("loaded 1/2");
+        
       } catch(e) {
         console.error('Could not load cellList:', e)
       }
@@ -104,6 +107,8 @@ function load() {
     if (stringyfiedPlayers != null) {
       try {
         playerList.value = JSON.parse(stringyfiedPlayers);
+        console.log("loaded 2/2");
+        
       } catch(e) {
         console.error('Could not load playerList:', e)
       }
@@ -176,6 +181,8 @@ function growRange() {
         player.points -= 2;
         player.range += 1;
         showRange(selectedCell.value);
+        console.log(player.name, " increased range");
+        
     }
     playerAction.value = "inMenu";
 }
@@ -223,7 +230,12 @@ function shoot(targetCell: cell) {
         if(target.hp === 0) {
             targetCell.occupiedBy = null;
             showRange(selectedCell.value);
+            console.log(player.name, " killed ", target.name);
+            
             //i guess that ie nog in de playerlist zit maar dat boeit niet
+        } else {
+            console.log(player.name, " shot ", target.name);
+            
         }
     }
 }
@@ -236,6 +248,7 @@ function donate(targetCell: cell) {
     if(player.points > 0 && isTargetInRange(targetCell, selectedCell.value)) {
         target.points += 1;
         player.points -= 1;
+        console.log(player.name, " gave a point to ", target.name);
     }
 }
  
@@ -268,11 +281,8 @@ function donate(targetCell: cell) {
 </style>
 
 
-//add save data
-//if menu is open no download or save
-//fix select cell for move and stuff
+
 // change save shit to id instead of name
-// add range?
 // and add error logs
 //clean code up
 //todo: show hp and points better? 

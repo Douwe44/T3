@@ -12,11 +12,16 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "@nuxt/eslint": "^1.17.0",
     "@picocss/pico": "^2.1.1",
+    "drizzle-orm": "^1.0.0-rc.6",
     "eslint": "^10.16.0",
     "nuxt": "^4.7.0",
     "vue": "^3.5.45",
     "vue-router": "^5.4.0"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^1.0.0-rc.6"
   }
 }
